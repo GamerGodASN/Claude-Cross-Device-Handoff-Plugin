@@ -1,0 +1,29 @@
+{
+  "name": "gamergodasn",
+  "owner": {
+    "name": "GamerGodASN"
+  },
+  "metadata": {
+    "description": "GamerGodASN's Claude Code plugins",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "claude-handoff",
+      "source": "./",
+      "description": "Cross-device Claude Code session handoff via Syncthing",
+      "version": "0.1.0",
+      "author": {
+        "name": "GamerGodASN"
+      },
+      "keywords": [
+        "session",
+        "handoff",
+        "cross-device",
+        "syncthing",
+        "resume"
+      ],
+      "category": "workflow"
+    }
+  ]
+}

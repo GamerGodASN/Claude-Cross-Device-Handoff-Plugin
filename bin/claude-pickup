@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# claude-pickup — run on the RECEIVING laptop, in the SAME project directory the
+# session was started in. Waits until Syncthing has fully delivered the latest
+# transcripts, then resumes the most recent session for this directory.
+#
+# Usage:
+#   claude-pickup [--dir PATH] [-- <extra claude args>]
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+FOLDER_ID="${CLAUDE_HANDOFF_FOLDER_ID:-claude-sessions}"
+TIMEOUT="${CLAUDE_HANDOFF_TIMEOUT:-180}"
+PROJECTS_DIR="${CLAUDE_PROJECTS_DIR:-$HOME/.claude/projects}"
+
+WORKDIR="$PWD"
+EXTRA=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dir) WORKDIR="${2:?--dir needs a path}"; shift ;;
+    --)    shift; EXTRA=("$@"); break ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    *) echo "claude-pickup: unknown argument '$1'" >&2; exit 1 ;;
+  esac
+  shift
+done
+
+echo "Waiting for Syncthing to deliver the latest sessions" \
+     "(folder '$FOLDER_ID', up to ${TIMEOUT}s)…" >&2
+if ! python3 "$HERE/sync-wait.py" wait-local "$FOLDER_ID" "$TIMEOUT"; then
+  echo "⚠  Local folder still syncing; resuming with whatever is on disk now." >&2
+fi
+
+enc="$(printf '%s' "$WORKDIR" | sed 's#[/ ]#-#g')"
+sdir="$PROJECTS_DIR/$enc"
+newest="$(ls -t "$sdir"/*.jsonl 2>/dev/null | head -1 || true)"
+if [ -z "$newest" ]; then
+  echo "No session found for $WORKDIR" >&2
+  echo "(looked in $sdir). Make sure you're in the same project directory and" >&2
+  echo "the session has finished syncing from the other laptop." >&2
+  exit 1
+fi
+uuid="$(basename "$newest" .jsonl)"
+
+echo "Resuming session $uuid in $WORKDIR" >&2
+cd "$WORKDIR"
+exec claude --resume "$uuid" "${EXTRA[@]}"

@@ -1,0 +1,19 @@
+{
+  "name": "claude-handoff",
+  "description": "Continue the same Claude Code session across two machines: sync the transcript with Syncthing, then resume it on the other machine with one command.",
+  "version": "0.1.0",
+  "author": {
+    "name": "GamerGodASN"
+  },
+  "homepage": "https://github.com/GamerGodASN/Claude-Cross-Device-Handoff-Plugin",
+  "repository": "https://github.com/GamerGodASN/Claude-Cross-Device-Handoff-Plugin",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "session",
+    "handoff",
+    "cross-device",
+    "syncthing",
+    "resume"
+  ]
+}

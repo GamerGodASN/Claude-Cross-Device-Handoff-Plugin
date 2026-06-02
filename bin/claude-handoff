@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# claude-handoff — run on the SENDING laptop, ideally right AFTER you /exit a
+# Claude Code session (so the final turn is flushed to disk). It finds the most
+# recent session for the current project directory, waits until the OTHER laptop
+# has pulled it via Syncthing, then prints the exact command to resume it there.
+#
+# Usage:
+#   claude-handoff [--no-wait] [--dir PATH]
+#     --no-wait   skip the sync wait (just compute + print the resume command)
+#     --dir PATH  use PATH instead of the current directory as the project dir
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+FOLDER_ID="${CLAUDE_HANDOFF_FOLDER_ID:-claude-sessions}"
+TIMEOUT="${CLAUDE_HANDOFF_TIMEOUT:-180}"
+PROJECTS_DIR="${CLAUDE_PROJECTS_DIR:-$HOME/.claude/projects}"
+
+NO_WAIT=0
+WORKDIR="$PWD"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-wait) NO_WAIT=1 ;;
+    --dir)     WORKDIR="${2:?--dir needs a path}"; shift ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    *) echo "claude-handoff: unknown argument '$1'" >&2; exit 1 ;;
+  esac
+  shift
+done
+
+# Claude Code encodes the working dir into the session folder name by replacing
+# every '/' and ' ' with '-' (leading '/' becomes a leading '-').
+enc="$(printf '%s' "$WORKDIR" | sed 's#[/ ]#-#g')"
+sdir="$PROJECTS_DIR/$enc"
+if [ ! -d "$sdir" ]; then
+  echo "No Claude sessions found for: $WORKDIR" >&2
+  echo "(looked in $sdir)" >&2
+  exit 1
+fi
+
+newest="$(ls -t "$sdir"/*.jsonl 2>/dev/null | head -1 || true)"
+if [ -z "$newest" ]; then
+  echo "No .jsonl transcript in $sdir" >&2
+  exit 1
+fi
+uuid="$(basename "$newest" .jsonl)"
+
+if [ "$NO_WAIT" -eq 0 ]; then
+  echo "Waiting for the other laptop to receive this session" \
+       "(Syncthing folder '$FOLDER_ID', up to ${TIMEOUT}s)…" >&2
+  if ! python3 "$HERE/sync-wait.py" wait-peer "$FOLDER_ID" "$TIMEOUT"; then
+    echo "⚠  Could not confirm the other laptop is up to date." >&2
+    echo "   It may be offline — it will catch up automatically when it reconnects." >&2
+  fi
+fi
+
+cat <<EOF
+
+✅ Ready to continue on the other laptop. Run there:
+
+    cd '$WORKDIR' && claude --resume $uuid
+
+  (or, in that directory, just: claude-pickup)
+EOF

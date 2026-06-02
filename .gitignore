@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Editor / OS cruft
+.DS_Store
+*.swp
+*~
+
+# Syncthing markers (if this repo ever lives inside a synced folder)
+.stfolder/
+.stversions/

@@ -1,0 +1,19 @@
+// Place this file at  ~/.claude/projects/.stignore  on BOTH machines.
+//
+// Goal: with the "claude-sessions" Syncthing folder pointed at ~/.claude/projects,
+// sync ONLY the sessions whose working directory lived under your synced project
+// root, and leave every other project's history machine-local.
+//
+// Syncthing matches top-down, first match wins. '!' un-ignores (keeps) a path.
+//
+// Replace the fragment below with YOUR synced project root, dash-encoded:
+// take the absolute path and replace every "/" and space with "-".
+//   e.g.  /home/me/work        ->  -home-me-work
+//         /home/me/My Projects ->  -home-me-My-Projects
+//
+// Keep sessions for your synced project root (note the trailing * to catch subdirs):
+!/-home-me-work*
+// Ignore everything else at the top level:
+*
+
+// To sync ALL of your sessions instead, delete this file.
